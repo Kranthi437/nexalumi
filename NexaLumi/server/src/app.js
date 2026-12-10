@@ -1,5 +1,5 @@
 import express from 'express';
-import { CLASSIFICATIONS } from '../../shared/classifications.js';
+import { CLASSIFICATIONS, VERDICTS } from '../../shared/classifications.js';
 import { MAX_URL_LENGTH } from '../../shared/url.js';
 import { getConfig } from './config.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
@@ -81,9 +81,13 @@ export function createApp(options = {}) {
       return res.status(400).json({ error: 'Provide an array of 1 to 10 URL strings.' });
     }
     const results = await Promise.all(urls.map(async (url) => {
-      if (url.length > MAX_URL_LENGTH) return { submittedUrl: url.slice(0, 100), classification: CLASSIFICATIONS.UNKNOWN, error: 'URL exceeds the maximum length.' };
-      const checked = await checker.check(url);
-      return checked.result;
+      if (url.length > MAX_URL_LENGTH) return { submittedUrl: url.slice(0, 100), classification: CLASSIFICATIONS.UNKNOWN, verdict: VERDICTS.INVALID, error: 'URL exceeds the maximum length.' };
+      try {
+        const checked = await checker.check(url);
+        return checked.result;
+      } catch {
+        return { submittedUrl: url.slice(0, 100), classification: CLASSIFICATIONS.UNKNOWN, verdict: VERDICTS.UNVERIFIED, retryable: true, error: 'The check could not be completed.' };
+      }
     }));
     return res.json({ results, checkedAt: new Date().toISOString(), count: results.length });
   });
@@ -103,6 +107,7 @@ export function createApp(options = {}) {
           return res.status(400).json({
             error: 'Send a JSON object with a url field.',
             classification: CLASSIFICATIONS.UNKNOWN,
+            verdict: VERDICTS.INVALID,
             retryable: false,
           });
         }
@@ -111,6 +116,7 @@ export function createApp(options = {}) {
           return res.status(400).json({
             error: 'Enter a website address to check.',
             classification: CLASSIFICATIONS.UNKNOWN,
+            verdict: VERDICTS.INVALID,
             retryable: false,
           });
         }
@@ -119,6 +125,7 @@ export function createApp(options = {}) {
           return res.status(400).json({
             error: `That address is too long to check. Use ${MAX_URL_LENGTH} characters or fewer.`,
             classification: CLASSIFICATIONS.UNKNOWN,
+            verdict: VERDICTS.INVALID,
             retryable: false,
           });
         }
@@ -129,6 +136,7 @@ export function createApp(options = {}) {
         return res.status(500).json({
           error: 'The check could not be completed.',
           classification: CLASSIFICATIONS.UNKNOWN,
+          verdict: VERDICTS.UNVERIFIED,
           retryable: true,
         });
       }

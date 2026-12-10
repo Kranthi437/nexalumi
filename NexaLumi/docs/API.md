@@ -13,6 +13,17 @@ Request: `{ "url": "https://example.com" }`
 
 Returns submitted URL, normalized hostname, classification, aggregate threat-intelligence status, provider-by-provider results, heuristic warnings, timestamp and recommendations. Accepted protocols are HTTP and HTTPS. Maximum URL length is 2048 characters.
 
+Every response also carries a `verdict` and a `flags` array:
+
+| `verdict` | Meaning |
+|---|---|
+| `PASS` | All required providers completed, found no match, and no heuristic concern was raised (`No Known Threat Found`). |
+| `FLAGGED` | Known Malicious (provider match) or Suspicious (heuristic concern). `flags` lists each reason with `code`, `severity`, `source` and `message`. |
+| `UNVERIFIED` | Reputation could not be established (providers unavailable, timed out or partially completed). Not a safety clearance. |
+| `INVALID` | The input is not a checkable http/https URL. `flags` holds the validation error. |
+
+Heuristic flag codes: `LOOKALIKE_DOMAIN`, `BRAND_IMPERSONATION`, `BRAND_KEYWORD`, `URL_SHORTENER`, `EXCESSIVE_HYPHENS`, `IP_HOSTNAME`, `PUNYCODE`, `SUSPICIOUS_TLD`, `USERINFO`, `AT_SYMBOL`, `MANY_SUBDOMAINS`, `NONSTANDARD_PORT`, `VERY_LONG_URL`. Provider matches use `THREAT_INTEL_MATCH`.
+
 Classifications:
 - `Known Malicious`: at least one responding threat-intelligence provider confirmed a match.
 - `Suspicious`: no provider match, but local URL heuristics found warning signs.

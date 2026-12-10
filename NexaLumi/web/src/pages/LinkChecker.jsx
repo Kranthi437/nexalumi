@@ -11,6 +11,19 @@ const CLASS_STYLES = {
   'Unknown / Unable to Check': { chip: 'blue', icon: 'ⓘ' },
 };
 
+const VERDICT_STYLES = {
+  PASS: { chip: 'green', label: 'PASS' },
+  FLAGGED: { chip: 'red', label: 'FLAGGED' },
+  UNVERIFIED: { chip: 'blue', label: 'NOT VERIFIED' },
+  INVALID: { chip: 'gray', label: 'INVALID' },
+};
+
+function VerdictChip({ verdict }) {
+  const style = VERDICT_STYLES[verdict];
+  if (!style) return null;
+  return <span className={`result-chip ${style.chip}`} data-testid="link-verdict">{style.label}</span>;
+}
+
 function formatTimestamp(value) {
   try {
     return new Intl.DateTimeFormat(undefined, {
@@ -182,7 +195,7 @@ export function LinkChecker() {
       {bulkResults && !loading ? (
         <Card className="preview-result" aria-live="polite">
           <div className="panel-heading"><div><span className="eyebrow">BULK CHECK RESULTS</span><h2>{bulkResults.length} URL results</h2></div></div>
-          <div className="table-wrap"><table><thead><tr><th>HOST</th><th>RESULT</th><th>PROVIDERS</th></tr></thead><tbody>{bulkResults.map((item, index) => <tr key={`${item.submittedUrl}-${index}`}><td>{item.hostname || item.submittedUrl || 'Invalid URL'}</td><td>{item.classification}</td><td>{item.threatIntel?.successfulProviders ?? 0}/{item.threatIntel?.configuredProviders ?? 0}</td></tr>)}</tbody></table></div>
+          <div className="table-wrap"><table><thead><tr><th>HOST</th><th>VERDICT</th><th>RESULT</th><th>PROVIDERS</th></tr></thead><tbody>{bulkResults.map((item, index) => <tr key={`${item.submittedUrl}-${index}`}><td>{item.hostname || item.submittedUrl || 'Invalid URL'}</td><td><VerdictChip verdict={item.verdict} /></td><td>{item.classification}{item.verdict === 'FLAGGED' && item.flags?.length ? ` · ${item.flags.map((flag) => flag.code).join(', ')}` : ''}</td><td>{item.threatIntel?.successfulProviders ?? 0}/{item.threatIntel?.configuredProviders ?? 0}</td></tr>)}</tbody></table></div>
           <Notice>Bulk checks use the same provider sources and daily allowance. Unknown means the reputation could not be established.</Notice>
         </Card>
       ) : null}
@@ -197,6 +210,7 @@ export function LinkChecker() {
           <div className="result-preview-body">
             <div className={`result-icon ${style.chip}`}>{style.icon}</div>
             <div>
+              <VerdictChip verdict={result.verdict} />{' '}
               <span className={`result-chip ${style.chip}`}>{result.classification}</span>
               <h3>What this means</h3>
               <p>{result.explanation}</p>
@@ -239,7 +253,17 @@ export function LinkChecker() {
                 <p>{result.threatIntel.categories.join(', ')}</p>
               </div>
             ) : null}
-            {result.heuristicWarnings?.length ? (
+            {result.verdict === 'FLAGGED' && result.flags?.length ? (
+              <div className="sample-value">
+                <strong>Why this link was flagged</strong>
+                <ul className="check-list">
+                  {result.flags.map((flag) => (
+                    <li key={flag.code}>{flag.message}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {result.verdict !== 'FLAGGED' && result.heuristicWarnings?.length ? (
               <div className="sample-value">
                 <strong>Heuristic warnings</strong>
                 <p>

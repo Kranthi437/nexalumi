@@ -14,3 +14,23 @@ export const THREAT_INTEL_STATUS = {
   UNAVAILABLE: 'unavailable',
   SKIPPED: 'skipped',
 };
+
+// Simple outcome for callers that only need a pass/flag decision.
+export const VERDICTS = {
+  PASS: 'PASS',
+  FLAGGED: 'FLAGGED',
+  UNVERIFIED: 'UNVERIFIED',
+  INVALID: 'INVALID',
+};
+
+export function verdictForClassification(classification) {
+  switch (classification) {
+    case CLASSIFICATIONS.NO_KNOWN_THREAT:
+      return VERDICTS.PASS;
+    case CLASSIFICATIONS.KNOWN_MALICIOUS:
+    case CLASSIFICATIONS.SUSPICIOUS:
+      return VERDICTS.FLAGGED;
+    default:
+      return VERDICTS.UNVERIFIED;
+  }
+}

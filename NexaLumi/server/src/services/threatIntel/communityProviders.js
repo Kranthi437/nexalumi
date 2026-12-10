@@ -72,7 +72,13 @@ export function createOtxProvider({ fetchImpl = fetch, apiKey = '', timeoutMs = 
       if (response.status !== 'completed') return result('AlienVault OTX', response.status);
       const pulses = response.body?.pulse_info?.count;
       if (typeof pulses !== 'number') return result('AlienVault OTX', 'unavailable');
-      return result('AlienVault OTX', 'completed', pulses > 0, pulses > 0 ? ['THREAT_INTELLIGENCE'] : []);
+      // OTX pulses often mention popular, legitimate sites. Respect OTX's own
+      // whitelist validation and accepted false-positive reports.
+      const validation = Array.isArray(response.body?.validation) ? response.body.validation : [];
+      const whitelisted = validation.some((item) => /whitelist/i.test(`${item?.source || ''} ${item?.name || ''}`));
+      const falsePositive = Array.isArray(response.body?.false_positive) && response.body.false_positive.length > 0;
+      const matched = pulses > 0 && !whitelisted && !falsePositive;
+      return result('AlienVault OTX', 'completed', matched, matched ? ['THREAT_INTELLIGENCE'] : []);
     },
   };
 }

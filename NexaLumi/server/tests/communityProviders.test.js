@@ -28,6 +28,18 @@ describe('community threat-intelligence providers', () => {
     const provider = createOtxProvider({ apiKey: 'test', fetchImpl: async () => new Response(JSON.stringify({ pulse_info: { count: 2 } }), { status: 200 }) });
     assert.equal((await provider.lookup('https://bad.example')).matched, true);
   });
+  it('ignores OTX pulses on whitelisted domains', async () => {
+    const body = { pulse_info: { count: 4 }, validation: [{ source: 'whitelist', name: 'Whitelisted domain', message: 'Whitelisted domain paypal.com' }], false_positive: [] };
+    const provider = createOtxProvider({ apiKey: 'test', fetchImpl: async () => new Response(JSON.stringify(body), { status: 200 }) });
+    const result = await provider.lookup('https://www.paypal.com/signin');
+    assert.equal(result.status, 'completed');
+    assert.equal(result.matched, false);
+  });
+  it('ignores OTX pulses on indicators marked as false positives', async () => {
+    const body = { pulse_info: { count: 2 }, validation: [], false_positive: [{ assessment: 'accepted' }] };
+    const provider = createOtxProvider({ apiKey: 'test', fetchImpl: async () => new Response(JSON.stringify(body), { status: 200 }) });
+    assert.equal((await provider.lookup('https://example.com')).matched, false);
+  });
   it('aggregates positive matches and reports provider details', async () => {
     const aggregate = createThreatIntelProvider({ providers: [
       { name: 'clean', lookup: async () => ({ provider: 'clean', ok: true, status: 'completed', matched: false, categories: [] }) },

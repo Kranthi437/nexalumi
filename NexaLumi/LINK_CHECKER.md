@@ -9,6 +9,10 @@ The Link Checker accepts HTTP/HTTPS URLs and checks their reputation against con
 - AlienVault OTX: community threat-intelligence URL indicator lookup (API key required).
 - Google Web Risk: implementation retained in `server/src/services/threatIntel/googleWebRisk.js`, but import/registration is commented out in the active registry. It is not called.
 
+OTX pulses on indicators that OTX itself marks as whitelisted or as accepted false positives are not treated as matches (popular sites such as paypal.com are referenced in many unrelated pulses).
+
+The result includes a simple `verdict`: `PASS` for a clean link, `FLAGGED` (with `flags` explaining why) for a malicious or suspicious link, `UNVERIFIED` when reputation could not be established, and `INVALID` for unusable input. Heuristics detect look-alike spellings (paypa1, g00gle, rnicrosoft), brand names on domains the brand does not own (including shared hosts such as github.io), login/account keywords in the registered name, URL shorteners, IP hosts, Punycode, low-trust TLDs and more. Official brand domains are not flagged for containing words like "login" or "secure".
+
 The providers are queried in parallel. A positive result from any successful provider produces `Known Malicious`. A no-match result is returned only when at least one configured provider successfully completed. If all active providers fail, the result is `Unknown / Unable to Check`.
 
 ## Architecture

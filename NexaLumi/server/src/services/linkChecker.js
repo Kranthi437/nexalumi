@@ -1,6 +1,8 @@
 import {
   CLASSIFICATIONS,
   THREAT_INTEL_STATUS,
+  VERDICTS,
+  verdictForClassification,
 } from '../../../shared/classifications.js';
 import { normalizeAndValidateUrl } from '../../../shared/url.js';
 import { evaluateHeuristics } from './heuristics.js';
@@ -120,9 +122,32 @@ function buildRecommendations(classification) {
 function detectionSource(classification, intel) {
   if (classification === CLASSIFICATIONS.KNOWN_MALICIOUS) return intel.provider;
   if (classification === CLASSIFICATIONS.SUSPICIOUS) return 'NEXALUMI heuristics';
-  // if (intel.ok && intel.status === THREAT_INTEL_STATUS.COMPLETED) return intel.provider;
   if (intel.ok) return intel.provider;
   return 'Unavailable';
+}
+
+const RETRYABLE_STATUSES = new Set([
+  THREAT_INTEL_STATUS.TIMEOUT,
+  THREAT_INTEL_STATUS.RATE_LIMITED,
+  THREAT_INTEL_STATUS.UNAVAILABLE,
+  THREAT_INTEL_STATUS.PARTIAL,
+]);
+
+// The reasons a link was flagged: confirmed provider matches first, then heuristics.
+function buildFlags(classification, intel, heuristicWarnings) {
+  if (classification === CLASSIFICATIONS.NO_KNOWN_THREAT) return [];
+  const flags = [];
+  if (intel.matched) {
+    const categories = (intel.categories || []).map((item) => CATEGORY_LABELS[item] || item);
+    flags.push({
+      code: 'THREAT_INTEL_MATCH',
+      severity: 'high',
+      source: intel.provider || 'Threat intelligence',
+      message: `Reported as malicious by ${intel.provider || 'threat intelligence'}${categories.length ? ` (${categories.join(', ')})` : ''}.`,
+    });
+  }
+  for (const item of heuristicWarnings) flags.push({ severity: 'medium', ...item });
+  return flags;
 }
 
 export function createLinkChecker({
@@ -132,6 +157,7 @@ export function createLinkChecker({
   getApiKey,
   config,
   providers,
+  fetchImpl,
 } = {}) {
   const threatIntel = createThreatIntelProvider({
     provider,
@@ -139,6 +165,7 @@ export function createLinkChecker({
     getApiKey,
     config,
     providers,
+    fetchImpl,
   });
 
   return {
@@ -153,6 +180,8 @@ export function createLinkChecker({
             normalizedUrl: '',
             hostname: '',
             classification: CLASSIFICATIONS.UNKNOWN,
+            verdict: VERDICTS.INVALID,
+            flags: [{ code: validated.code, severity: 'error', source: 'URL validation', message: validated.error }],
             threatIntel: {
               status: THREAT_INTEL_STATUS.SKIPPED,
               statusLabel: statusLabel(THREAT_INTEL_STATUS.SKIPPED),
@@ -182,50 +211,25 @@ export function createLinkChecker({
       const intel = await threatIntel.lookup(validated.normalizedUrl);
       const categories = intel.ok ? intel.categories : [];
 
-      // let classification = CLASSIFICATIONS.UNKNOWN;
-      // if (intel.ok && intel.matched) {
-      //   classification = CLASSIFICATIONS.KNOWN_MALICIOUS;
-      // } else if (intel.ok && heuristicWarnings.length) {
-      //   classification = CLASSIFICATIONS.SUSPICIOUS;
-      // } else if (intel.ok) {
-      //   classification = CLASSIFICATIONS.NO_KNOWN_THREAT;
-      // }
+      // Confirmed provider match > heuristic concern > clean only when every
+      // required provider completed (the aggregator reports 'completed' only then).
       let classification = CLASSIFICATIONS.UNKNOWN;
-      if (intel.matched) {
+      if (intel.ok && intel.matched) {
         classification = CLASSIFICATIONS.KNOWN_MALICIOUS;
       } else if (heuristicWarnings.length) {
         classification = CLASSIFICATIONS.SUSPICIOUS;
-      } else if (
-        intel.status === THREAT_INTEL_STATUS.COMPLETED &&
-        intel.configuredProviders > 0 &&
-        intel.successfulProviders === intel.configuredProviders
-      ) {
+      } else if (intel.ok && intel.status === THREAT_INTEL_STATUS.COMPLETED) {
         classification = CLASSIFICATIONS.NO_KNOWN_THREAT;
       }
 
-      // const retryable =
-      // !intel.ok &&
-      // (intel.status === THREAT_INTEL_STATUS.TIMEOUT ||
-      //   intel.status === THREAT_INTEL_STATUS.RATE_LIMITED ||
-      //   intel.status === THREAT_INTEL_STATUS.UNAVAILABLE);
-
-      // const retryable = (intel.checks || []).some((item) =>
-      //     [
-      //       THREAT_INTEL_STATUS.TIMEOUT,
-      //       THREAT_INTEL_STATUS.RATE_LIMITED,
-      //       THREAT_INTEL_STATUS.UNAVAILABLE,
-      //     ].includes(item.status)
-      //   );
-
-      const retryable = (intel.checks || [])
-        .filter((item) => item.provider !== 'PhishTank')
-        .some((item) =>
-          [
-            THREAT_INTEL_STATUS.TIMEOUT,
-            THREAT_INTEL_STATUS.RATE_LIMITED,
-            THREAT_INTEL_STATUS.UNAVAILABLE,
-          ].includes(item.status)
-        );
+      // PhishTank is optional (keyless lookups are often throttled), so its
+      // failures alone don't prompt a retry.
+      const retryable = classification !== CLASSIFICATIONS.KNOWN_MALICIOUS && (
+        RETRYABLE_STATUSES.has(intel.status) ||
+        (intel.checks || [])
+          .filter((item) => item.provider !== 'PhishTank')
+          .some((item) => RETRYABLE_STATUSES.has(item.status))
+      );
 
       return {
         ok: true,
@@ -235,6 +239,8 @@ export function createLinkChecker({
           normalizedUrl: validated.normalizedUrl,
           hostname: validated.hostname,
           classification,
+          verdict: verdictForClassification(classification),
+          flags: buildFlags(classification, intel, heuristicWarnings),
           threatIntel: {
             status: intel.status,
             statusLabel: statusLabel(intel.status),

@@ -98,6 +98,24 @@ describe('link check HTTP API', () => {
     assert.equal(body.results.length, 2);
   });
 
+  it('returns PASS for a clean link and FLAGGED for a suspicious link in bulk', async () => {
+    const base = await start({ checker: createLinkChecker({ provider: cleanProvider }) });
+    const response = await fetch(`${base}/api/link-check/bulk`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urls: ['https://www.google.com', 'https://g00gle.com/login', 'ftp://example.com'] }) });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(body.results.map((item) => item.verdict), ['PASS', 'FLAGGED', 'INVALID']);
+    assert.ok(body.results[1].flags.length > 0);
+  });
+
+  it('keeps answering a bulk request when one check throws', async () => {
+    const checker = { async check(url) { if (url.includes('boom')) throw new Error('provider crash'); return { statusCode: 200, result: { submittedUrl: url, classification: 'No Known Threat Found', verdict: 'PASS' } }; } };
+    const base = await start({ checker });
+    const response = await fetch(`${base}/api/link-check/bulk`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urls: ['https://example.com', 'https://boom.example'] }) });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(body.results.map((item) => item.verdict), ['PASS', 'UNVERIFIED']);
+  });
+
   it('rate limits repeated requests', async () => {
     const base = await start({
       checker: createLinkChecker({ provider: cleanProvider }),
