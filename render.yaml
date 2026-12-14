@@ -1,11 +1,25 @@
+# Render Blueprint for the NEXALUMI API.
+# Render reads this file from the repository root. The API lives in NexaLumi/server and
+# imports NexaLumi/shared, so commands run from the repo root instead of using rootDir.
 services:
   - type: web
-    name: nexalumi-api
+    # The service name sets the URL: https://trynexalumi.onrender.com, which
+    # NexaLumi/web/vercel.json forwards /api/* to. If Render reports the name is
+    # taken, update the vercel.json rewrite destination to the URL Render assigns.
+    name: trynexalumi
     runtime: node
-    rootDir: server
-    buildCommand: npm ci
-    startCommand: npm start
+    plan: free
+    branch: main
+    autoDeploy: true
+    buildCommand: cd NexaLumi/server && npm ci
+    startCommand: cd NexaLumi/server && npm start
     healthCheckPath: /api/health
+    # Only redeploy when backend code (or the shared modules it imports) changes.
+    buildFilter:
+      paths:
+        - NexaLumi/server/**
+        - NexaLumi/shared/**
+        - render.yaml
     envVars:
       - key: NODE_VERSION
         value: 22.22.2
@@ -14,6 +28,7 @@ services:
       # PhishTank validation is disabled in the active provider registry.
       # - key: PHISHTANK_APP_KEY
       #   sync: false
+      # Secrets: Render prompts for these when the Blueprint is created. Use newly issued keys.
       - key: URLHAUS_AUTH_KEY
         sync: false
       - key: OTX_API_KEY

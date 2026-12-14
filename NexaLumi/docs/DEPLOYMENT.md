@@ -8,10 +8,24 @@ Use Node.js `22.22.2` or newer in the supported 22.x line. The original project 
 
 ## Backend deployment (Render or equivalent)
 
-- Root directory: `server`
-- Build command: `npm ci`
-- Start command: `npm start`
+### Render Blueprint (recommended)
+
+The repository root contains `render.yaml`, which defines the `trynexalumi` web service
+(URL `https://trynexalumi.onrender.com`, the destination used by `web/vercel.json`).
+
+1. In the Render dashboard choose **New + → Blueprint** and connect the `Kranthi437/nexalumi` repository (branch `main`).
+2. Render reads `render.yaml` and prompts for the secret values: `URLHAUS_AUTH_KEY`, `OTX_API_KEY` (and optionally the Upstash Redis pair). Use newly issued keys.
+3. Click **Apply**. When the deploy is live, `https://trynexalumi.onrender.com/api/health` and `https://www.trynexalumi.com/api/health` both return `{"ok":true,...}`.
+4. Pushes to `main` that touch `NexaLumi/server`, `NexaLumi/shared` or `render.yaml` redeploy automatically. To redeploy manually use **Manual Deploy → Deploy latest commit** on the service.
+
+If Render reports that the name `trynexalumi` is taken, it assigns a different `onrender.com` URL; update the `/api/:path*` rewrite destination in `web/vercel.json` to that URL.
+
+### Manual service settings (any host)
+
+- Build command (from the repository root): `cd NexaLumi/server && npm ci`
+- Start command: `cd NexaLumi/server && npm start`
 - Health check: `/api/health`
+- The server imports `NexaLumi/shared`, so the whole repository must be checked out.
 
 Set these backend environment variables:
 
