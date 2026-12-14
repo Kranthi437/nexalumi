@@ -4,7 +4,7 @@ The Link Checker accepts HTTP/HTTPS URLs and checks their reputation against con
 
 ## Active provider chain
 
-- PhishTank: verified phishing URL lookups (free app key recommended; limited lookups may work without one).
+- PhishTank: **disabled**. PhishTank validation is currently disabled (its API answers with an HTTP 403 Cloudflare challenge); the adapter source is retained in `server/src/services/threatIntel/communityProviders.js`.
 - URLhaus: malware distribution URL lookups (free abuse.ch Auth-Key required; community API is fair-use and commercial use may require the paid enhanced API).
 - AlienVault OTX: community threat-intelligence URL indicator lookup (API key required).
 - Google Web Risk: implementation retained in `server/src/services/threatIntel/googleWebRisk.js`, but import/registration is commented out in the active registry. It is not called.
@@ -23,7 +23,7 @@ React/Vite
      -> server-side URL validation (HTTP/HTTPS only)
      -> local URL heuristics (including Punycode)
      -> SHA-256 cache key / optional Upstash Redis cache
-     -> parallel PhishTank + URLhaus + OTX lookups
+     -> parallel URLhaus + OTX lookups (PhishTank disabled)
      -> aggregate evidence + provider status
   <- classification, explanations, warnings, recommendations
 ```

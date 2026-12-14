@@ -3,7 +3,7 @@
 ## What can be demonstrated in this update
 
 - Public NEXALUMI landing page and responsive workspace UI.
-- Link Checker with active PhishTank, URLhaus and AlienVault OTX adapters when configured.
+- Link Checker with active URLhaus and AlienVault OTX adapters when configured (PhishTank disabled).
 - Google Web Risk adapter source retained but commented out/disabled in the active registry.
 - Four Link Checker outcomes: Known Malicious, Suspicious, No Known Threat Found, and Unknown / Unable to Check.
 - Provider-by-provider evidence and local URL heuristics.
@@ -25,7 +25,7 @@
 ## Before a live company demonstration
 
 1. Deploy the API and verify `/api/health` and `/api/providers`.
-2. Configure PhishTank app key, URLhaus Auth-Key and OTX API key where available.
+2. Configure the URLhaus Auth-Key and OTX API key.
 3. Verify actual provider status in the Link Checker; do not interpret a result with all providers unavailable as safe.
 4. Configure Upstash Redis for shared rate limits, daily budget and cache before scaling to multiple instances.
 5. Confirm frontend API URL and backend CORS origins.

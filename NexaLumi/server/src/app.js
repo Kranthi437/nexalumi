@@ -68,14 +68,16 @@ export function createApp(options = {}) {
 
   app.get('/api/providers', (_req, res) => {
     res.json({ providers: [
-      { name: 'PhishTank', configured: true, apiKeyConfigured: Boolean(config.phishTankAppKey), keyOptional: true, coverage: 'Community-verified phishing URLs' },
+      // PhishTank validation is intentionally disabled (API blocked by a Cloudflare challenge); adapter retained in source.
+      // { name: 'PhishTank', configured: true, apiKeyConfigured: Boolean(config.phishTankAppKey), keyOptional: true, coverage: 'Community-verified phishing URLs' },
       { name: 'URLhaus', configured: Boolean(config.urlhausAuthKey), coverage: 'Malware distribution URLs' },
       { name: 'AlienVault OTX', configured: Boolean(config.otxApiKey), coverage: 'Community threat intelligence' },
       // Google Web Risk adapter remains in source for future re-enablement; intentionally disabled.
     ] });
   });
 
-  app.post('/api/link-check/bulk', dailyBudget, createRateLimiter({ windowMs: config.rateLimitWindowMs, max: Math.max(1, Math.floor(config.rateLimitMax / 2)), redisUrl: config.upstashRedisRestUrl, redisToken: config.upstashRedisRestToken }), async (req, res) => {
+  // Rate limit first so rejected requests do not consume the shared daily allowance.
+  app.post('/api/link-check/bulk', createRateLimiter({ windowMs: config.rateLimitWindowMs, max: Math.max(1, Math.floor(config.rateLimitMax / 2)), redisUrl: config.upstashRedisRestUrl, redisToken: config.upstashRedisRestToken }), dailyBudget, async (req, res) => {
     const urls = req.body?.urls;
     if (!Array.isArray(urls) || urls.length < 1 || urls.length > 10 || !urls.every((item) => typeof item === 'string')) {
       return res.status(400).json({ error: 'Provide an array of 1 to 10 URL strings.' });
@@ -94,13 +96,13 @@ export function createApp(options = {}) {
 
   app.post(
     '/api/link-check',
-    dailyBudget,
     createRateLimiter({
       windowMs: config.rateLimitWindowMs,
       max: config.rateLimitMax,
       redisUrl: config.upstashRedisRestUrl,
       redisToken: config.upstashRedisRestToken,
     }),
+    dailyBudget,
     async (req, res) => {
       try {
         if (req.body == null || typeof req.body !== 'object' || Array.isArray(req.body)) {

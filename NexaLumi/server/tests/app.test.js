@@ -135,4 +135,26 @@ describe('link check HTTP API', () => {
     const limited = await fetch(`${base}/api/link-check`, payload);
     assert.equal(limited.status, 429);
   });
+
+  it('does not consume the daily allowance for rate-limited requests', async () => {
+    const base = await start({
+      checker: createLinkChecker({ provider: cleanProvider }),
+      config: {
+        corsOrigins: ['http://localhost:5173'],
+        rateLimitWindowMs: 60_000,
+        rateLimitMax: 1,
+        maxLinkChecksPerDay: 100,
+      },
+    });
+    const payload = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: 'https://example.com' }),
+    };
+    const first = await fetch(`${base}/api/link-check`, payload);
+    assert.equal(first.headers.get('x-daily-check-remaining'), '99');
+    const limited = await fetch(`${base}/api/link-check`, payload);
+    assert.equal(limited.status, 429);
+    assert.equal(limited.headers.get('x-daily-check-remaining'), null);
+  });
 });

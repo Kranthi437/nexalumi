@@ -4,7 +4,7 @@ This document is an engineering description, not legal advice or a final privacy
 
 ## Data sent for checks
 
-- Link Checker: the submitted URL is sent to the NEXALUMI API and forwarded to configured third-party threat-intelligence providers (PhishTank, URLhaus and AlienVault OTX). The full URL, including its path and query string, may be visible to those providers. Do not submit private URLs, password-reset links, signed URLs, session tokens or other secrets.
+- Link Checker: the submitted URL is sent to the NEXALUMI API and forwarded to configured third-party threat-intelligence providers (URLhaus and AlienVault OTX). The full URL, including its path and query string, may be visible to those providers. Do not submit private URLs, password-reset links, signed URLs, session tokens or other secrets.
 - Message Checker: pasted message text is sent to the NEXALUMI API for heuristic analysis. Do not include personal, financial or confidential data.
 - Email Checker: pasted email content and headers are sent to the NEXALUMI API. When a valid From header is provided, the backend performs DNS TXT lookups for the sender domain's SPF and DMARC records and may query a DKIM selector if it is present in Authentication-Results. This is not full message authentication.
 - QR Checker: image decoding happens locally in the browser where BarcodeDetector is supported. The decoded destination is then sent to the Link Checker providers.

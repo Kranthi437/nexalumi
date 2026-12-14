@@ -158,7 +158,7 @@ export function LinkChecker() {
             </p>
           ) : null}
           <Notice title="How this check works">
-            The address is sent to the NEXALUMI backend and configured threat-intelligence providers (PhishTank, URLhaus and OTX). The submitted website is never opened or crawled. Avoid submitting private URLs or links containing access tokens. A result is not a guarantee of safety.
+            The address is sent to the NEXALUMI backend and configured threat-intelligence providers (URLhaus and AlienVault OTX). The submitted website is never opened or crawled. Avoid submitting private URLs or links containing access tokens. A result is not a guarantee of safety.
           </Notice>
         </Card>
         <div className="side-stack">

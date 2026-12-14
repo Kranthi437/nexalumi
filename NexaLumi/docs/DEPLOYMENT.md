@@ -18,7 +18,6 @@ Set these backend environment variables:
 | Variable | Required | Purpose |
 |---|---:|---|
 | `CORS_ORIGIN` | Yes | Comma-separated exact frontend origins |
-| `PHISHTANK_APP_KEY` | Recommended | Free PhishTank app key; limited API requests may work without it |
 | `URLHAUS_AUTH_KEY` | Optional | Free abuse.ch Auth-Key for URLhaus community API; subject to fair-use and commercial terms |
 | `OTX_API_KEY` | Optional | AlienVault OTX API key |
 | `THREAT_PROVIDER_TIMEOUT_MS` | No | Provider timeout; default 8000 ms |
@@ -67,7 +66,7 @@ The Vite development server proxies `/api` to `http://127.0.0.1:3001`.
 
 ## Provider behavior
 
-- PhishTank: phishing URL database; free API key recommended. An entry is treated as a confirmed match only when it is in the database, verified and valid.
+- PhishTank: **disabled** in the active provider registry (API blocked by a Cloudflare challenge). When re-enabled, an entry is treated as a confirmed match only when it is in the database, verified and valid.
 - URLhaus: malware-distribution URL database; requires an abuse.ch Auth-Key. Community API is free under fair-use principles; companies or for-profit needs may require the enhanced commercial API. Review its terms before using it in a revenue-generating service.
 - AlienVault OTX: community threat-intelligence indicator lookup; requires an OTX API key.
 - Google Web Risk: retained but disabled/commented in the active chain.

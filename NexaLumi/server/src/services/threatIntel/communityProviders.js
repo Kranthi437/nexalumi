@@ -87,7 +87,10 @@ export function createCommunityProviders(config = {}, options = {}) {
   const fetchImpl = options.fetchImpl || fetch;
   const timeoutMs = options.timeoutMs || DEFAULT_TIMEOUT_MS;
   return [
-    createPhishTankProvider({ fetchImpl, appKey: config.phishTankAppKey, timeoutMs }),
+    // PhishTank validation is intentionally disabled: checkurl.phishtank.com currently answers
+    // API requests with an HTTP 403 Cloudflare challenge, so every lookup came back 'unavailable'.
+    // The adapter above is retained (and unit-tested) for future re-enablement.
+    // createPhishTankProvider({ fetchImpl, appKey: config.phishTankAppKey, timeoutMs }),
     createUrlhausProvider({ fetchImpl, authKey: config.urlhausAuthKey, timeoutMs }),
     createOtxProvider({ fetchImpl, apiKey: config.otxApiKey, timeoutMs }),
   ];

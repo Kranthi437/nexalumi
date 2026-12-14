@@ -11,8 +11,9 @@ services:
         value: 22.22.2
       - key: CORS_ORIGIN
         value: https://trynexalumi.com,https://www.trynexalumi.com
-      - key: PHISHTANK_APP_KEY
-        sync: false
+      # PhishTank validation is disabled in the active provider registry.
+      # - key: PHISHTANK_APP_KEY
+      #   sync: false
       - key: URLHAUS_AUTH_KEY
         sync: false
       - key: OTX_API_KEY

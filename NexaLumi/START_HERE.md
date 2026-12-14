@@ -21,11 +21,10 @@ notepad .env
 
 Add your provider keys in `server/.env`:
 
-- `PHISHTANK_APP_KEY` — get a free app key after registering at https://phishtank.org/
 - `URLHAUS_AUTH_KEY` — get an abuse.ch key at https://auth.abuse.ch/
 - `OTX_API_KEY` — get an OTX key at https://otx.alienvault.com/
 
-PhishTank can allow limited lookups without an app key; the key is recommended for an application. URLhaus requires its Auth-Key. OTX requires its API key. Review each provider's current terms and usage policy before commercial use. URLhaus community API is subject to fair-use principles and commercial/for-profit usage may require its enhanced paid API.
+PhishTank validation is disabled in the active provider registry, so `PHISHTANK_APP_KEY` is not needed. URLhaus requires its Auth-Key. OTX requires its API key. Review each provider's current terms and usage policy before commercial use. URLhaus community API is subject to fair-use principles and commercial/for-profit usage may require its enhanced paid API.
 
 Google Web Risk is intentionally disabled. Its adapter source remains in `server/src/services/threatIntel/googleWebRisk.js`; the registry import and environment example are commented out.
 

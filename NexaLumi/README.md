@@ -4,7 +4,8 @@ NEXALUMI is a web toolkit for digital-safety checks. The current source package 
 
 ## Implemented in this update
 
-- Live URL reputation checks using PhishTank, URLhaus and AlienVault OTX adapters.
+- Live URL reputation checks using URLhaus and AlienVault OTX adapters.
+- PhishTank validation is currently disabled (its API answers with an HTTP 403 Cloudflare challenge); the adapter source is retained in `server/src/services/threatIntel/communityProviders.js`.
 - Google Web Risk adapter source retained but intentionally disabled/commented in the active provider registry.
 - URL normalization, URL heuristics including Punycode warnings, parallel provider calls, in-process and optional Upstash Redis caching.
 - Provider-by-provider result visibility, bulk URL-check API (up to 10 URLs), daily check allowance and per-IP rate limiting.

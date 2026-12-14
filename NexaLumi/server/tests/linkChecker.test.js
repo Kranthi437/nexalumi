@@ -146,12 +146,14 @@ describe('link checker service', () => {
     assert.equal(result.retryable, true);
   });
 
-  it('passes a clean link when only the keyless PhishTank lookup is available', async () => {
-    const fetchImpl = async () => new Response(JSON.stringify({ results: { in_database: false } }), { status: 200 });
+  it('does not pass a link when no provider is configured (PhishTank disabled)', async () => {
+    const calls = [];
+    const fetchImpl = async (url) => { calls.push(String(url)); return new Response('{}', { status: 200 }); };
     const checker = createLinkChecker({ config: {}, fetchImpl, timeoutMs: 1000 });
     const { result } = await checker.check('https://example.com');
-    assert.equal(result.classification, CLASSIFICATIONS.NO_KNOWN_THREAT);
-    assert.equal(result.verdict, VERDICTS.PASS);
+    assert.equal(calls.length, 0);
+    assert.equal(result.classification, CLASSIFICATIONS.UNKNOWN);
+    assert.equal(result.verdict, VERDICTS.UNVERIFIED);
   });
 
   it('uses the injected fetch for all configured providers', async () => {
@@ -164,7 +166,8 @@ describe('link checker service', () => {
     };
     const checker = createLinkChecker({ config: { urlhausAuthKey: 'k', otxApiKey: 'k' }, fetchImpl, timeoutMs: 1000 });
     const { result } = await checker.check('https://example.org');
-    assert.equal(calls.length, 3);
+    assert.equal(calls.length, 2);
+    assert.ok(!calls.some((url) => url.includes('phishtank')), 'PhishTank validation is disabled');
     assert.equal(result.verdict, VERDICTS.PASS);
   });
 });
